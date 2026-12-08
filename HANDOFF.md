@@ -1,7 +1,7 @@
 # HANDOFF — 얹다 문구 자동 맞춤
 
 > 이 문서만 보고 이어서 작업할 수 있게 쓴 인수인계 문서입니다. 이전 대화 내용은 없습니다.
-> 판: **시작판** (작업 시작 전 준비 단계에서 작성)
+> 판: **1차 종료판** (1번째 작업 세션이 중단 조건에 도달해 작성, 2026-12-08)
 
 ## 1. 목표
 
@@ -21,10 +21,11 @@
 ## 2. 현재 상태
 
 - 저장소: https://github.com/wjdtkdgns0926-create/eoda-autofit
-- 버전 ID: 이 문서가 들어간 **시작 커밋** (`git log -1`로 확인)
-- 과제 3 '얹다' 기준 커밋 `32a8b0e69e9799b399935c7b879595ec8f322281`의 코드를 그대로 복사한 상태
-- `js/autofit.js`: 틀만 있다. `fitText()`를 부르면 "아직 구현되지 않았습니다" 오류가 난다.
-- 검사: **0 / 10 통과**. FAIL: T01~T10 전부
+- 구현 커밋: `258a31697da7cfe7b838ae94e03fbe392fd2ba50` (`fitText` 구현). 이 문서를 고친 커밋은 그 바로 다음 커밋이다(`git log -2`로 확인).
+- 과제 3 '얹다' 기준 커밋 `32a8b0e69e9799b399935c7b879595ec8f322281`의 코드 위에 `js/autofit.js`만 바뀌었다.
+- `js/autofit.js`: `fitText()` 구현 완료. 줄바꿈은 파일 안의 `wrapLines`(= `textLayout.js`의 `wrapText`와 같은 규칙, 폭만 `measure`로 잼)로 한다. 브라우저용으로 `window.Eonda.fitText`, `window.Eonda.fitWrapLines`를 내보낸다(`window.Eonda`가 먼저 있어야 붙는다).
+- 검사: **10 / 10 통과**. FAIL: 없음
+- 편집기 화면(`index.html`, `js/app.js`, `js/render.js`, `js/model.js`, `js/schema.js`)에는 **아직 연결하지 않았다**. 지금 화면 동작은 기준 커밋과 같다.
 
 ## 3. 실행 명령
 
@@ -43,28 +44,37 @@ node --test tests/autofit.test.mjs      # 고정 검사 10개 실행
 
 ## 4. 통과 검사
 
-없음.
+T01~T10 전부 통과 (`node --test tests/autofit.test.mjs` → `# pass 10`, `# fail 0`, Node v22.23.5에서 확인)
+
+- T01 짧은 문구는 최대 크기 그대로 한 줄
+- T02 두 줄이면 들어가는 문구는 크기를 줄이지 않음
+- T03 넘치는 문구는 최대 줄 수에 들어가는 가장 큰 크기로 줄임
+- T04 최소 크기에서도 넘치면 최대 줄 수까지만 남기고 말줄임(…)
+- T05 빈 문구·공백만 있는 문구는 줄 없이 최대 크기
+- T06 엔터로 나눈 줄이 최대 줄 수보다 많으면 최소 크기 + 말줄임
+- T07 띄어쓰기 없는 긴 주소는 글자 단위로 나눠 맞춤
+- T08 말줄임할 때 ZWJ 이모지를 중간에서 자르지 않음
+- T09 2,000자 문구도 최대 줄 수로 잘라 돌려줌
+- T10 최소 크기 > 최대 크기면 최대 크기 하나만 시도
 
 ## 5. 남은 문제
 
-- 처음 실패하는 검사: **T01** (`fitText` 미구현)
-- T01~T10 전부 실패
+- 실패하는 검사: 없음
+- 편집기 화면에 아직 연결되지 않아 사용자는 기능을 쓸 수 없다.
+- 화면 연결 부분은 자동 검사가 없다. 브라우저에서 직접 확인해야 한다.
+- 알아둘 점: `wrapLines`는 `textLayout.js`의 `wrapText`를 복사한 것이다. 둘 중 하나의 줄바꿈 규칙을 바꾸면 다른 쪽도 같이 바꿔야 한다.
 
 ## 6. 다음 작업
 
-이번 세션의 범위와 중단 조건:
-1. `js/autofit.js`의 `fitText()`를 위 "목표"의 규칙대로 구현해서 **T01~T05**를 통과시킨다. T06~T10도 함께 통과되면 그대로 둔다.
-2. **중단 조건:** T01~T05 통과 후 커밋하면 멈춘다. 또는 작업 시간 40분이나 요청 15회 중 먼저 오는 때에 그 상태로 커밋하고 멈춘다.
-3. 멈출 때 이 문서의 7개 항목을 실제 상태에 맞게 고친다. 판 표시, 현재 상태(커밋 해시, 통과 수, FAIL ID), 통과 검사, 남은 문제, 다음 작업을 고치고 커밋·푸시한다.
+다음 세션이 할 일: 편집기 화면에 연결한다.
+1. `index.html`에서 `js/textLayout.js` 다음에 `js/autofit.js`를 불러온다.
+2. 문구 레이어에 `autoFit: { enabled: false, maxLines: 2, minSize: 0.03 }`를 추가한다. 기본값은 `js/model.js`의 `createTextLayer`, 검사·저장은 `js/schema.js`에서 한다. (확인함: `fontSize`는 이미지 폭 W에 대한 비율이다. 기본값 0.07, `render.js`에서 `px = L.fontSize * W`. 따라서 `minSize: 0.03`도 비율이며, `fitText`에는 `maxSize = L.fontSize * W`, `minSize = autoFit.minSize * W`처럼 px로 바꿔 넘긴다. 이때 `step`은 기본 1px이다.)
+3. 문구 설정 칸에 "글상자에 맞춤" 켜기/끄기와 최대 줄 수 입력을 둔다(`index.html`, `js/app.js`).
+4. `js/render.js`의 `drawTextLayer`에서 맞춤이 켜져 있으면 `fitText`를 쓴다. 이때 `fontSize`를 최대 크기로, `measure`는 `ctx.font`를 그 크기로 바꾼 뒤 `ctx.measureText(str).width`로 잰다.
+5. 꺼져 있으면 지금과 똑같이 그린다.
+6. 매 단계 뒤 `node --test tests/autofit.test.mjs`가 계속 10/10인지 확인한다.
 
-그다음 세션이 할 일 (이번 세션은 하지 않음):
-- 남은 검사를 모두 통과시킨다.
-- 편집기 화면에 연결한다.
-  - `index.html`에서 `js/textLayout.js` 다음에 `js/autofit.js`를 불러온다.
-  - 문구 레이어에 `autoFit: { enabled: false, maxLines: 2, minSize: 0.03 }`를 추가한다. 기본값은 `js/model.js`의 `createTextLayer`, 검사·저장은 `js/schema.js`에서 한다.
-  - 문구 설정 칸에 "글상자에 맞춤" 켜기/끄기와 최대 줄 수 입력을 둔다(`index.html`, `js/app.js`).
-  - `js/render.js`의 `drawTextLayer`에서 맞춤이 켜져 있으면 `fitText`를 쓴다. 이때 `fontSize`를 최대 크기로, `measure`는 `ctx.font`를 그 크기로 바꾼 뒤 `ctx.measureText(str).width`로 잰다.
-  - 꺼져 있으면 지금과 똑같이 그린다.
+중단 조건(이전 세션과 같은 기준을 권장): 위 1~5를 마치고 커밋하면 멈춘다. 또는 작업 시간 40분이나 요청 15회 중 먼저 오는 때에 그 상태로 커밋하고 멈춘다. 멈출 때 이 문서의 7개 항목을 실제 상태에 맞게 고치고 커밋·푸시한다.
 
 ## 7. 변경 금지 범위
 
