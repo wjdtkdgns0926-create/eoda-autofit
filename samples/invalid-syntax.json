@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "templates": [
+    {
+      "id": "sample-meme-1x1",
+      "name": "샘플 · 밈 1:1",
+      "ratio": "1:1",
+      "background": "#000000",
+      "layers": [
+        {
+          "id": "layer-1",
+          "type": "text",
+          "content": "월요일 아침의 나",
+          "x": 0.5,
+          "y": 0.12,
+          "width": 0.86,
+          "fontSize": 0.09,
+          "fontFamily": "Pretendard",
+          "fontWeight": 800,
+          "color": "#ffffff",
+          "align": "center",
+  
+  ,,, }

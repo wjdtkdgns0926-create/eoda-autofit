@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>얹다 — 사진 위에 글을 얹는 카드 메이커</title>
+  <meta name="description" content="이미지와 문구를 조합해 밈·카드·SNS 게시용 이미지를 만드는 브라우저 편집기">
+  <link rel="stylesheet" href="css/style.css?v=20261203">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="logo">얹</span><span class="brand-name">얹다</span><span class="brand-sub">사진 위에 글을 얹는 카드 메이커</span></div>
+
+    <div class="history-group">
+      <button type="button" id="btnUndo" title="되돌리기 (Ctrl+Z)" aria-label="되돌리기">↶<span class="count" id="undoCount">0</span></button>
+      <button type="button" id="btnRedo" title="다시 실행 (Ctrl+Shift+Z)" aria-label="다시 실행">↷<span class="count" id="redoCount">0</span></button>
+    </div>
+
+    <div class="ratio-group" role="radiogroup" aria-label="출력 비율">
+      <button type="button" class="seg" data-ratio="1:1" role="radio">1:1<small>정사각</small></button>
+      <button type="button" class="seg" data-ratio="4:5" role="radio">4:5<small>피드</small></button>
+      <button type="button" class="seg" data-ratio="9:16" role="radio">9:16<small>스토리</small></button>
+    </div>
+
+    <div class="download">
+      <select id="fmt" aria-label="저장 형식">
+        <option value="png">PNG</option>
+        <option value="jpeg">JPEG</option>
+      </select>
+      <button type="button" id="btnDownload" class="primary">다운로드</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside class="layers" aria-label="레이어">
+      <div class="layers-head">
+        <h2>레이어</h2>
+        <span class="muted small" id="layerCount"></span>
+      </div>
+      <div class="add-grid">
+        <button type="button" id="btnAddText" class="primary">+ 문구</button>
+        <button type="button" id="btnAddSticker" class="primary">+ 스티커</button>
+        <button type="button" id="btnAddImage" class="primary">+ 이미지</button>
+        <button type="button" id="btnPen" class="primary" aria-pressed="false" title="펜으로 그리기 (P)">✎ 펜</button>
+      </div>
+      <input type="file" id="fileLayerImage" accept="image/png,image/jpeg,.png,.jpg,.jpeg" hidden>
+      <div class="row">
+        <button type="button" id="btnDupLayer" title="복제 (Ctrl+D)">복제</button>
+        <button type="button" id="btnDelLayer" class="danger" title="삭제 (Delete)">삭제</button>
+      </div>
+      <ul class="layer-list" id="layerList" role="listbox" aria-label="레이어 목록 (위에 있을수록 앞)"></ul>
+      <div class="order-row" aria-label="레이어 순서">
+        <button type="button" data-order="top" title="맨 앞으로 (Ctrl+Shift+])">⤒ 맨 앞</button>
+        <button type="button" data-order="up" title="앞으로 (Ctrl+])">↑ 앞</button>
+        <button type="button" data-order="down" title="뒤로 (Ctrl+[)">↓ 뒤</button>
+        <button type="button" data-order="bottom" title="맨 뒤로 (Ctrl+Shift+[)">⤓ 맨 뒤</button>
+      </div>
+      <details class="shortcuts">
+        <summary>단축키</summary>
+        <dl>
+          <dt>Ctrl+Z</dt><dd>되돌리기 (최대 25번)</dd>
+          <dt>Ctrl+Shift+Z / Ctrl+Y</dt><dd>다시 실행</dd>
+          <dt>방향키</dt><dd>조금 이동 (Shift: 크게)</dd>
+          <dt>Delete</dt><dd>레이어 삭제</dd>
+          <dt>Ctrl+D</dt><dd>레이어 복제</dd>
+          <dt>Ctrl+] / Ctrl+[</dt><dd>앞으로 / 뒤로 (Shift: 맨 앞·뒤)</dd>
+          <dt>H</dt><dd>숨기기 / 보이기</dd>
+          <dt>P</dt><dd>펜 켜기 / 끄기</dd>
+          <dt>Esc</dt><dd>펜·자르기 끝내기</dd>
+          <dt>Shift + 회전</dt><dd>15°씩 회전</dd>
+        </dl>
+      </details>
+    </aside>
+
+    <section class="stage" id="stage" aria-label="미리보기">
+      <div class="crop-bar" id="cropBar" hidden>
+        <strong>자르기</strong>
+        <div class="seg-row" role="radiogroup" aria-label="자르기 비율">
+          <button type="button" class="seg small" data-lock="output" role="radio">출력 비율</button>
+          <button type="button" class="seg small" data-lock="original" role="radio">원본 비율</button>
+          <button type="button" class="seg small" data-lock="free" role="radio">자유</button>
+        </div>
+        <span class="muted small" id="cropInfo"></span>
+        <span class="spacer"></span>
+        <button type="button" id="btnCropReset" class="ghost">원래대로</button>
+        <button type="button" id="btnCropCancel">취소 <kbd>Esc</kbd></button>
+        <button type="button" id="btnCropApply" class="primary">적용 <kbd>Enter</kbd></button>
+      </div>
+      <div class="canvas-wrap" id="canvasWrap" tabindex="0" aria-label="미리보기 캔버스. 방향키로 선택한 문구를 움직일 수 있어요">
+        <canvas id="canvas" width="1080" height="1350"></canvas>
+        <div class="guide v" id="guideV" hidden></div>
+        <div class="guide h" id="guideH" hidden></div>
+        <div class="sel-box" id="selBox" hidden><span class="rot-handle" id="rotHandle" title="끌어서 회전 (Shift: 15°씩)"></span></div>
+        <div class="crop-box" id="cropBox" hidden>
+          <span class="h nw" data-h="nw"></span><span class="h ne" data-h="ne"></span>
+          <span class="h sw" data-h="sw"></span><span class="h se" data-h="se"></span>
+          <span class="grid3"></span>
+        </div>
+        <div class="drop-hint" id="dropHint">
+          <p>이미지를 여기에 끌어다 놓거나</p>
+          <button type="button" class="primary" data-action="open-image">이미지 불러오기</button>
+          <p class="muted">PNG · JPEG</p>
+        </div>
+      </div>
+      <p class="stage-meta" id="stageMeta"></p>
+    </section>
+
+    <aside class="panel" aria-label="편집 도구">
+      <section class="card">
+        <h2>이미지</h2>
+        <div class="row">
+          <button type="button" id="btnOpenImage" data-action="open-image">이미지 불러오기</button>
+          <button type="button" id="btnCrop">자르기</button>
+          <button type="button" id="btnClearImage" class="ghost">이미지 빼기</button>
+        </div>
+        <div class="row">
+          <button type="button" class="ai-btn" data-ai="local" data-target="background">AI 배경 제거</button>
+          <button type="button" class="ai-btn gemini-only" data-ai="gemini" data-target="background" hidden>Gemini 배경 제거</button>
+        </div>
+        <p class="status" id="cropStatus"></p>
+        <input type="file" id="fileImage" accept="image/png,image/jpeg,.png,.jpg,.jpeg" hidden>
+        <p class="status" id="imageStatus" aria-live="polite"></p>
+        <label class="field inline">
+          <span>배경색</span>
+          <input type="color" id="bgColor" value="#1c1c1f">
+        </label>
+
+        <details class="fx fold" id="adjFold">
+          <summary class="fx-head">
+            <strong class="small">보정</strong>
+            <span class="muted small" id="adjSummary"></span>
+          </summary>
+          <div class="grid2">
+            <label class="field">
+              <span>밝기 <output id="outBright"></output></span>
+              <input type="range" id="rngBright" min="-100" max="100" step="1">
+            </label>
+            <label class="field">
+              <span>대비 <output id="outContrast"></output></span>
+              <input type="range" id="rngContrast" min="-100" max="100" step="1">
+            </label>
+            <label class="field">
+              <span>채도 <output id="outSat"></output></span>
+              <input type="range" id="rngSat" min="-100" max="100" step="1">
+            </label>
+            <label class="field check-field">
+              <span>&nbsp;</span>
+              <label class="check"><input type="checkbox" id="chkGray"> 흑백</label>
+            </label>
+          </div>
+          <button type="button" id="btnAdjReset" class="ghost tiny">보정 초기화</button>
+        </details>
+
+        <details class="fx fold" id="ovFold">
+          <summary class="fx-head">
+            <strong class="small">그라데이션 오버레이</strong>
+            <span class="muted small" id="ovSummary"></span>
+          </summary>
+          <label class="field inline">
+            <span>색</span>
+            <input type="color" id="ovColor" aria-label="오버레이 색">
+          </label>
+          <div class="grid2">
+            <label class="field">
+              <span>방향</span>
+              <select id="ovType">
+                <option value="none">없음</option>
+                <option value="bottom">아래쪽 어둡게</option>
+                <option value="top">위쪽 어둡게</option>
+                <option value="full">전체 덮기</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>진하기 <output id="outOv"></output></span>
+              <input type="range" id="rngOv" min="0" max="100" step="5">
+            </label>
+          </div>
+        </details>
+      </section>
+
+      <section class="card" id="imageLayerCard" hidden>
+        <h2>이미지 레이어 <span class="muted small" id="imgLayerName"></span></h2>
+        <label class="field">
+          <span>크기 <output id="outImgW"></output></span>
+          <input type="range" id="rngImgW" min="5" max="200" step="1">
+        </label>
+        <div class="grid2">
+          <label class="field">
+            <span>가로 위치 <output id="outImgX"></output></span>
+            <input type="range" id="rngImgX" min="0" max="100" step="0.5">
+          </label>
+          <label class="field">
+            <span>세로 위치 <output id="outImgY"></output></span>
+            <input type="range" id="rngImgY" min="0" max="100" step="0.5">
+          </label>
+        </div>
+        <div class="row">
+          <button type="button" class="ai-btn" data-ai="local" data-target="layer">AI 배경 제거</button>
+          <button type="button" class="ai-btn gemini-only" data-ai="gemini" data-target="layer" hidden>Gemini 배경 제거</button>
+        </div>
+        <p class="muted small">이미지 레이어는 템플릿에 저장되지 않아요.</p>
+      </section>
+
+      <section class="card" id="drawCard" hidden>
+        <h2>그리기</h2>
+        <div class="grid2">
+          <label class="field inline">
+            <span>펜 색</span>
+            <input type="color" id="penColor" value="#ff7a45">
+          </label>
+          <label class="field">
+            <span>굵기 <output id="outPen"></output></span>
+            <input type="range" id="rngPen" min="1" max="80" step="1" value="12">
+          </label>
+        </div>
+        <div class="row">
+          <button type="button" id="btnPenToggle" class="primary" aria-pressed="false">펜으로 그리기</button>
+          <button type="button" id="btnUndoStroke" class="ghost">마지막 획 지우기</button>
+        </div>
+        <p class="muted small" id="penHint">펜을 켜고 캔버스에 그리면 선택한 그리기 레이어에 획이 더해져요. 끄려면 Esc.</p>
+      </section>
+
+      <section class="card" id="textCard">
+        <h2>문구 <span class="muted small" id="selName"></span></h2>
+        <p class="status" id="noLayerHint"></p>
+        <fieldset id="textFields">
+          <label class="field">
+            <span>내용</span>
+            <textarea id="txtContent" rows="3" placeholder="문구를 입력하세요 (Enter로 줄바꿈, 2,000자까지)"></textarea>
+          </label>
+          <p class="status warn" id="textWarn" aria-live="polite"></p>
+          <p class="status warn" id="textLimit" aria-live="polite"></p>
+
+          <label class="field">
+            <span>글꼴</span>
+            <select id="selFont"></select>
+          </label>
+          <div class="row tight">
+            <button type="button" id="btnLocalFonts" class="ghost tiny">내 컴퓨터 글꼴…</button>
+            <button type="button" id="btnFontFile" class="ghost tiny">글꼴 파일 열기</button>
+            <input type="file" id="fileFont" accept=".ttf,.otf,.woff,.woff2" hidden>
+          </div>
+          <div class="local-fonts" id="localFontPanel" hidden>
+            <div class="row">
+              <input type="text" id="fontName" list="localFontList" maxlength="64" placeholder="글꼴 이름 (예: 맑은 고딕)">
+              <button type="button" id="btnUseFont">적용</button>
+            </div>
+            <datalist id="localFontList"></datalist>
+            <p class="status" id="fontStatus"></p>
+          </div>
+          <div class="grid2">
+            <label class="field">
+              <span>글자 크기 <output id="outSize"></output></span>
+              <input type="range" id="rngSize" min="1" max="40" step="0.5">
+            </label>
+            <label class="field">
+              <span>굵기</span>
+              <select id="selWeight">
+                <option value="400">보통</option>
+                <option value="600">약간 굵게</option>
+                <option value="800">굵게</option>
+                <option value="900">아주 굵게</option>
+              </select>
+            </label>
+          </div>
+          <label class="field inline">
+            <span>글자 색</span>
+            <input type="color" id="txtColor">
+          </label>
+          <div class="grid2">
+            <label class="field">
+              <span>가로 위치 <output id="outX"></output></span>
+              <input type="range" id="rngX" min="0" max="100" step="0.5">
+            </label>
+            <label class="field">
+              <span>세로 위치 <output id="outY"></output></span>
+              <input type="range" id="rngY" min="0" max="100" step="0.5">
+            </label>
+            <label class="field">
+              <span>글상자 폭 <output id="outW"></output></span>
+              <input type="range" id="rngW" min="10" max="100" step="1">
+            </label>
+            <label class="field">
+              <span>줄간격 <output id="outLH"></output></span>
+              <input type="range" id="rngLH" min="0.9" max="2.2" step="0.05">
+            </label>
+          </div>
+          <div class="field">
+            <span>정렬</span>
+            <div class="seg-row" role="radiogroup" aria-label="정렬">
+              <button type="button" class="seg small" data-align="left" role="radio">왼쪽</button>
+              <button type="button" class="seg small" data-align="center" role="radio">가운데</button>
+              <button type="button" class="seg small" data-align="right" role="radio">오른쪽</button>
+            </div>
+          </div>
+
+          <div class="fx">
+            <div class="fx-head">
+              <label class="check"><input type="checkbox" id="chkStroke"> 외곽선</label>
+              <input type="color" id="strokeColor" aria-label="외곽선 색">
+            </div>
+            <label class="field">
+              <span>두께 <output id="outStroke"></output></span>
+              <input type="range" id="rngStroke" min="0.5" max="20" step="0.5">
+            </label>
+          </div>
+
+          <div class="fx">
+            <div class="fx-head">
+              <label class="check"><input type="checkbox" id="chkShadow"> 그림자</label>
+              <input type="color" id="shadowColor" aria-label="그림자 색">
+            </div>
+            <div class="grid2">
+              <label class="field">
+                <span>흐림 <output id="outBlur"></output></span>
+                <input type="range" id="rngBlur" min="0" max="60" step="1">
+              </label>
+              <label class="field">
+                <span>거리 <output id="outDist"></output></span>
+                <input type="range" id="rngDist" min="0" max="40" step="1">
+              </label>
+            </div>
+          </div>
+
+          <div class="fx">
+            <div class="fx-head">
+              <label class="check"><input type="checkbox" id="chkBox"> 글 배경 박스</label>
+              <input type="color" id="boxColor" aria-label="배경 박스 색">
+            </div>
+            <div class="grid2">
+              <label class="field">
+                <span>투명도 <output id="outBoxOp"></output></span>
+                <input type="range" id="rngBoxOp" min="5" max="100" step="5">
+              </label>
+              <label class="field">
+                <span>여백 <output id="outBoxPad"></output></span>
+                <input type="range" id="rngBoxPad" min="0" max="80" step="2">
+              </label>
+              <label class="field">
+                <span>모서리 <output id="outBoxRad"></output></span>
+                <input type="range" id="rngBoxRad" min="0" max="80" step="2">
+              </label>
+            </div>
+          </div>
+        </fieldset>
+      </section>
+
+      <section class="card" id="stickerCard" hidden>
+        <h2>스티커 <span class="muted small" id="stkName"></span></h2>
+        <div class="emoji-grid" id="emojiGrid" role="radiogroup" aria-label="스티커 고르기"></div>
+        <label class="field">
+          <span>직접 입력 (이모지·기호 1~3자)</span>
+          <input type="text" id="stkCustom" maxlength="16" placeholder="예: 🍕">
+        </label>
+        <p class="status" id="stkWarn"></p>
+        <label class="field">
+          <span>크기 <output id="outStk"></output></span>
+          <input type="range" id="rngStk" min="2" max="60" step="0.5">
+        </label>
+        <div class="grid2">
+          <label class="field">
+            <span>가로 위치 <output id="outStkX"></output></span>
+            <input type="range" id="rngStkX" min="0" max="100" step="0.5">
+          </label>
+          <label class="field">
+            <span>세로 위치 <output id="outStkY"></output></span>
+            <input type="range" id="rngStkY" min="0" max="100" step="0.5">
+          </label>
+        </div>
+        <p class="muted small">스티커 모양은 기기의 이모지 글꼴을 따라요. 미리보기와 저장 파일은 같아요.</p>
+      </section>
+
+      <section class="card" id="commonCard" hidden>
+        <h2>선택한 레이어 <span class="muted small" id="commonName"></span></h2>
+        <div class="grid2">
+          <label class="field">
+            <span>회전 <output id="outRot"></output></span>
+            <input type="range" id="rngRot" min="-180" max="180" step="1">
+          </label>
+          <label class="field">
+            <span>불투명도 <output id="outOpacity"></output></span>
+            <input type="range" id="rngOpacity" min="0" max="100" step="1">
+          </label>
+        </div>
+        <div class="row tight">
+          <button type="button" id="btnRot0" class="ghost tiny">회전 0°</button>
+          <button type="button" id="btnHide" class="ghost tiny">숨기기</button>
+        </div>
+      </section>
+
+      <section class="card" id="aiCard">
+        <h2>AI</h2>
+        <p class="muted small">"AI 배경 제거"는 이 브라우저 안에서 처리돼요. 로그인·API 키·비용이 없고 사진이 밖으로 나가지 않아요. (웹 주소에서 열었을 때만 동작)</p>
+        <div id="geminiOff" class="muted small">Google 로그인 AI(Gemini)는 이 사이트에 설정되지 않았어요.</div>
+        <div id="geminiOn" hidden>
+          <div class="fx-head">
+            <strong class="small">Google 계정으로 Gemini 쓰기 (선택)</strong>
+          </div>
+          <p class="muted small">내 Google 계정과 내 Google Cloud 프로젝트의 사용량으로 동작해요. 이 기능을 쓸 때만 사진이 Google로 전송돼요. 로그인 정보는 저장하지 않아요.</p>
+          <label class="field">
+            <span>내 Google Cloud 프로젝트 ID</span>
+            <input type="text" id="gcpProject" maxlength="64" placeholder="예: my-project-123" autocomplete="off" spellcheck="false">
+          </label>
+          <div class="row">
+            <button type="button" id="btnGLogin">Google로 로그인</button>
+            <button type="button" id="btnGLogout" class="ghost" hidden>로그아웃</button>
+            <span class="muted small" id="gState"></span>
+          </div>
+          <div class="row">
+            <button type="button" id="btnSuggest" disabled>문구 추천받기</button>
+          </div>
+          <ul class="suggest-list" id="suggestList"></ul>
+          <p class="status" id="geminiStatus"></p>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>템플릿</h2>
+        <p class="muted small">레이아웃과 스타일만 저장해요. 이미지는 저장하지 않아요.</p>
+        <div class="row">
+          <input type="text" id="tplName" maxlength="60" placeholder="템플릿 이름">
+          <button type="button" id="btnTplCreate">새로 저장</button>
+        </div>
+        <ul class="tpl-list" id="tplList" aria-live="polite"></ul>
+        <p class="muted small" id="tplCount"></p>
+        <div class="row">
+          <button type="button" id="btnExport" class="ghost">JSON 내보내기</button>
+          <button type="button" id="btnImport" class="ghost">JSON 가져오기</button>
+          <input type="file" id="fileJson" accept="application/json,.json" hidden>
+        </div>
+        <p class="status" id="ioStatus" aria-live="polite"></p>
+      </section>
+    </aside>
+  </main>
+
+  <dialog class="ai-dialog" id="aiDialog" aria-labelledby="aiTitle">
+    <h2 id="aiTitle">AI 배경 제거</h2>
+    <div class="ai-tools" id="aiLocalTools">
+      <div class="seg-row" role="radiogroup" aria-label="클릭 모드">
+        <button type="button" class="seg small" data-brush="keep" role="radio">● 남길 곳</button>
+        <button type="button" class="seg small" data-brush="erase" role="radio">● 지울 곳</button>
+      </div>
+      <label class="check small"><input type="checkbox" id="aiInvert"> 선택 반전</label>
+      <button type="button" id="btnAiReset" class="ghost tiny">점 지우기</button>
+    </div>
+    <div class="ai-canvas-wrap"><canvas id="aiCanvas" width="10" height="10"></canvas></div>
+    <p class="status" id="aiStatus" aria-live="polite"></p>
+    <div class="row end">
+      <button type="button" id="btnAiCancel">취소</button>
+      <button type="button" id="btnAiApply" class="primary">적용</button>
+    </div>
+  </dialog>
+
+  <div class="toasts" id="toasts" aria-live="assertive"></div>
+
+  <script src="js/config.js?v=20261203"></script>
+  <script src="js/util.js?v=20261203"></script>
+  <script src="js/model.js?v=20261203"></script>
+  <script src="js/textLayout.js?v=20261203"></script>
+  <script src="js/fonts.js?v=20261203"></script>
+  <script src="js/imageLoader.js?v=20261203"></script>
+  <script src="js/filters.js?v=20261203"></script>
+  <script src="js/render.js?v=20261203"></script>
+  <script src="js/schema.js?v=20261203"></script>
+  <script src="js/templates.js?v=20261203"></script>
+  <script src="js/history.js?v=20261203"></script>
+  <script src="js/crop.js?v=20261203"></script>
+  <script src="js/ai.js?v=20261203"></script>
+  <script src="js/app.js?v=20261203"></script>
+</body>
+</html>
