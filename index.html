@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>얹다 — 사진 위에 글을 얹는 카드 메이커</title>
   <meta name="description" content="이미지와 문구를 조합해 밈·카드·SNS 게시용 이미지를 만드는 브라우저 편집기">
-  <link rel="stylesheet" href="css/style.css?v=20261203">
+  <link rel="stylesheet" href="css/style.css?v=20261208">
 </head>
 <body>
   <header class="topbar">
@@ -285,6 +285,15 @@
               <input type="range" id="rngLH" min="0.9" max="2.2" step="0.05">
             </label>
           </div>
+          <div class="grid2">
+            <div class="field check-field">
+              <label class="check"><input type="checkbox" id="chkAutoFit"> 글상자에 맞춤</label>
+            </div>
+            <label class="field">
+              <span>최대 줄 수</span>
+              <input type="number" id="numAutoFitLines" min="1" step="1" value="2" disabled>
+            </label>
+          </div>
           <div class="field">
             <span>정렬</span>
             <div class="seg-row" role="radiogroup" aria-label="정렬">
@@ -455,17 +464,18 @@
 
   <script src="js/config.js?v=20261203"></script>
   <script src="js/util.js?v=20261203"></script>
-  <script src="js/model.js?v=20261203"></script>
+  <script src="js/model.js?v=20261208"></script>
   <script src="js/textLayout.js?v=20261203"></script>
+  <script src="js/autofit.js?v=20261208"></script>
   <script src="js/fonts.js?v=20261203"></script>
   <script src="js/imageLoader.js?v=20261203"></script>
   <script src="js/filters.js?v=20261203"></script>
-  <script src="js/render.js?v=20261203"></script>
-  <script src="js/schema.js?v=20261203"></script>
+  <script src="js/render.js?v=20261208"></script>
+  <script src="js/schema.js?v=20261208"></script>
   <script src="js/templates.js?v=20261203"></script>
   <script src="js/history.js?v=20261203"></script>
   <script src="js/crop.js?v=20261203"></script>
   <script src="js/ai.js?v=20261203"></script>
-  <script src="js/app.js?v=20261203"></script>
+  <script src="js/app.js?v=20261208"></script>
 </body>
 </html>

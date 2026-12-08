@@ -97,10 +97,30 @@
   /* ---------- 문구 ---------- */
   function drawTextLayer(ctx, L, W, H) {
     if (L.fontFamily && E.isBuiltinFont(L.fontFamily) && !E.isFontLoaded(L.fontFamily)) E.loadFont(L.fontFamily); // 다 불러오면 다시 그린다
-    const px = L.fontSize * W;
+    let px = L.fontSize * W;
     const boxW = L.width * W;
     ctx.font = E.fontString(L, px);
-    const lines = E.wrapText(ctx, L.content, boxW);
+    let lines;
+    if (L.autoFit?.enabled) {
+      let measuredPx = px;
+      const fitted = E.fitText(L.content, {
+        width: boxW,
+        maxLines: L.autoFit.maxLines,
+        maxSize: px,
+        minSize: L.autoFit.minSize * W
+      }, (str, size) => {
+        if (size !== measuredPx) {
+          ctx.font = E.fontString(L, size);
+          measuredPx = size;
+        }
+        return ctx.measureText(str).width;
+      });
+      px = fitted.fontSize;
+      lines = fitted.lines;
+      ctx.font = E.fontString(L, px);
+    } else {
+      lines = E.wrapText(ctx, L.content, boxW);
+    }
     const lh = px * (L.lineHeight || 1.3);
     const totalH = lines.length * lh;
     const cx = L.x * W, cy = L.y * H;

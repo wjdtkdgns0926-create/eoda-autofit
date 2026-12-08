@@ -57,6 +57,9 @@
     }
     const color = (v) => typeof v === 'string' && E.HEX.test(v);
     const bool = (v) => typeof v === 'boolean';
+    checkOptObj(L, 'autoFit', p, errs, {
+      enabled: bool, maxLines: (v) => Number.isSafeInteger(v) && v >= 1, minSize: (v) => num(v, 0.01, 0.4)
+    });
     checkOptObj(L, 'stroke', p, errs, { enabled: bool, color: color, width: (v) => num(v, 0, 0.05) });
     checkOptObj(L, 'shadow', p, errs, { enabled: bool, color: color, blur: (v) => num(v, 0, 0.1), x: (v) => num(v, -0.1, 0.1), y: (v) => num(v, -0.1, 0.1) });
     checkOptObj(L, 'box', p, errs, { enabled: bool, color: color, opacity: (v) => num(v, 0, 1), padding: (v) => num(v, 0, 0.1), radius: (v) => num(v, 0, 0.1) });
@@ -188,6 +191,7 @@
     const out = {
       id: L.id, type: 'text', content: L.content, x: L.x, y: L.y, width: L.width,
       fontSize: L.fontSize, color: L.color, align: L.align,
+      autoFit: L.autoFit ? { enabled: L.autoFit.enabled, maxLines: L.autoFit.maxLines, minSize: L.autoFit.minSize } : d.autoFit,
       fontFamily: 'fontFamily' in L ? L.fontFamily : d.fontFamily,
       fontWeight: 'fontWeight' in L ? L.fontWeight : d.fontWeight,
       lineHeight: 'lineHeight' in L ? L.lineHeight : d.lineHeight,

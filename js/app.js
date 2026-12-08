@@ -325,6 +325,10 @@
     $('outW').textContent = pct(L.width);
     $('outLH').textContent = (+L.lineHeight).toFixed(2);
 
+    $('chkAutoFit').checked = L.autoFit.enabled;
+    $('numAutoFitLines').disabled = !L.autoFit.enabled;
+    setVal('numAutoFitLines', L.autoFit.maxLines);
+
     $('chkStroke').checked = L.stroke.enabled;
     $('strokeColor').value = L.stroke.color;
     setVal('rngStroke', +(L.stroke.width * PX).toFixed(1));
@@ -492,6 +496,12 @@
     bindRange('rngY', (L, v) => { L.y = E.clamp(v / 100, 0, 1); });
     bindRange('rngW', (L, v) => { L.width = E.clamp(v / 100, 0.05, 1); });
     bindRange('rngLH', (L, v) => { L.lineHeight = E.clamp(v, 0.8, 3); });
+
+    $('chkAutoFit').addEventListener('change', (e) => edit((L) => { L.autoFit.enabled = e.target.checked; }, 'text'));
+    $('numAutoFitLines').addEventListener('change', (e) => edit((L) => {
+      const value = e.target.valueAsNumber;
+      if (Number.isSafeInteger(value) && value >= 1) L.autoFit.maxLines = value;
+    }, 'text'));
 
     $('chkStroke').addEventListener('change', (e) => edit((L) => { L.stroke.enabled = e.target.checked; }, 'text'));
     $('strokeColor').addEventListener('input', (e) => edit((L) => { L.stroke.color = e.target.value; L.stroke.enabled = true; }, 'text'));

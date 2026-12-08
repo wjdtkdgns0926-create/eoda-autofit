@@ -46,7 +46,7 @@ button.primary:hover { filter: brightness(1.08); }
 button.ghost { background: transparent; }
 button.danger:hover { border-color: var(--err); color: var(--err); }
 
-input[type="text"], select, textarea {
+input[type="text"], input[type="number"], select, textarea {
   background: var(--bg);
   border: 1px solid var(--line);
   border-radius: 8px;

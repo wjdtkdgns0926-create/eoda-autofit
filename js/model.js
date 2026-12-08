@@ -69,6 +69,7 @@
       y: 0.82,
       width: 0.86,
       fontSize: 0.07,
+      autoFit: { enabled: false, maxLines: 2, minSize: 0.03 },
       fontFamily: 'Pretendard',
       fontWeight: 800,
       color: '#ffffff',
