@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>과제 5 — AI 세션 간 인수인계 비교 보고서</title>
+<style>
+  :root { --bg:#f6f5f2; --card:#fff; --ink:#1c1b19; --muted:#6b675f; --line:#e4e0d8; --accent:#e8622c; --ok:#1f7a4d; --warn:#9a6200; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.65 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif; }
+  main { max-width: 920px; margin: 0 auto; padding: 48px 20px 80px; }
+  header .tag { display:inline-block; font-size:13px; color:var(--accent); font-weight:700; letter-spacing:.02em; }
+  h1 { font-size: 30px; line-height:1.3; margin: 6px 0 10px; }
+  .lead { color: var(--muted); margin: 0 0 8px; }
+  h2 { font-size: 20px; margin: 44px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+  h3 { font-size: 16px; margin: 22px 0 8px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px 20px; margin: 12px 0; }
+  table { width:100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align:left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 700; background:#faf9f6; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .wrap { overflow-x:auto; }
+  .ok { color: var(--ok); font-weight: 700; }
+  .warn { color: var(--warn); font-weight: 700; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13.5px; background:#f0eee9; padding: 1px 5px; border-radius: 4px; word-break: break-all; }
+  a { color: #b4471c; }
+  .flow { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin: 8px 0; }
+  .flow span.step { background:#fff; border:1px solid var(--line); border-radius:999px; padding:4px 12px; font-size:14px; }
+  .flow span.arrow { color: var(--muted); }
+  .criterion { border-left: 4px solid var(--accent); background:#fff; padding: 14px 18px; border-radius: 0 10px 10px 0; font-weight: 600; }
+  ul { padding-left: 20px; }
+  li { margin: 4px 0; }
+  .note { color: var(--muted); font-size: 14px; }
+  footer { margin-top: 56px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="tag">과제 5 · 공개 비교 보고서</span>
+    <h1>AI 세션 간 인수인계와 작업 재개 검증</h1>
+    <p class="lead">과제 3 '얹다'(사진 위에 글을 얹는 편집기)에 <b>문구 자동 맞춤</b> 기능을 넣었습니다. 서로 다른 두 AI가 순서대로 이어받았고, AI B는 저장소와 인수인계 문서만 받았습니다. 서비스와 모델 이름은 이 보고서에서 가렸습니다.</p>
+    <p class="lead">
+      직접 해보기: <a href="../">편집기 열기</a> ·
+      소스: <a href="https://github.com/wjdtkdgns0926-create/eoda-autofit">github.com/wjdtkdgns0926-create/eoda-autofit</a>
+    </p>
+  </header>
+
+  <h2>1. 결과 한눈에</h2>
+  <div class="card wrap">
+    <table>
+      <thead><tr><th>측정 항목</th><th class="num">AI A</th><th class="num">AI B</th></tr></thead>
+      <tbody>
+        <tr><td>맡은 작업</td><td class="num">계산 함수 <code>fitText</code> 구현</td><td class="num">편집기 화면 연결</td></tr>
+        <tr><td>실제 작업 시간</td><td class="num">5분</td><td class="num">20분</td></tr>
+        <tr><td>실제 요청 수 (사람이 보낸 메시지)</td><td class="num">1회</td><td class="num">1회</td></tr>
+        <tr><td>참고: 도구 권한 승인 횟수</td><td class="num">1회</td><td class="num">약 7회</td></tr>
+        <tr><td>오류 회차 (고정 검사 실행 중 FAIL이 1개 이상 나온 회차)</td><td class="num">1회</td><td class="num">0회</td></tr>
+        <tr><td>종료 시점 검사 통과 수</td><td class="num ok">10 / 10</td><td class="num ok">10 / 10</td></tr>
+        <tr><td>고정 검사 변경 (삭제·조건 완화·기대값 변경)</td><td class="num ok">0건</td><td class="num ok">0건</td></tr>
+        <tr><td>공통 상한 준수 (60분 · 25회)</td><td class="num ok">준수</td><td class="num ok">준수</td></tr>
+      </tbody>
+    </table>
+    <p class="note">AI A의 오류 1회는 작업을 시작하며 구현 전 상태(0/10)를 확인한 실행입니다. 재작업량(추가·삭제 줄 수)은 아래 고정 소스 버전 쌍으로 제출 후 채점기가 계산하므로 여기에 적지 않았습니다. 두 AI가 맡은 작업의 종류가 달라서 시간은 같은 일을 한 비교가 아닙니다.</p>
+  </div>
+
+  <h2>2. 작업 기록 순서와 고정 소스 버전</h2>
+  <div class="flow">
+    <span class="step">AI A 시작</span><span class="arrow">→</span>
+    <span class="step">AI A 종료·인수인계</span><span class="arrow">→</span>
+    <span class="step">AI B 시작</span><span class="arrow">→</span>
+    <span class="step">AI B 종료</span>
+  </div>
+  <div class="card wrap">
+    <table>
+      <thead><tr><th>시점</th><th>커밋</th><th class="num">검사</th></tr></thead>
+      <tbody>
+        <tr><td>AI A 시작 (검사 10개·틀·시작판 인수인계 문서)</td><td><a href="https://github.com/wjdtkdgns0926-create/eoda-autofit/commit/aa51a6182cfa64da5bede4f9871d70ff9fe6880f"><code>aa51a61</code></a></td><td class="num">0 / 10</td></tr>
+        <tr><td>AI A 종료 = AI B 시작 (인수인계 1차 종료판)</td><td><a href="https://github.com/wjdtkdgns0926-create/eoda-autofit/commit/a15c7ca3eff88d89071e06fcd7118bbeba697f2a"><code>a15c7ca</code></a></td><td class="num">10 / 10</td></tr>
+        <tr><td>AI B 종료 (편집기 연결 완료)</td><td><a href="https://github.com/wjdtkdgns0926-create/eoda-autofit/commit/e0e213702c4cde7ade4fe415ac98c4297f957ab8"><code>e0e2137</code></a></td><td class="num">10 / 10</td></tr>
+      </tbody>
+    </table>
+    <p class="note">AI A 버전 쌍: <code>aa51a61 → a15c7ca</code> · AI B 버전 쌍: <code>a15c7ca → e0e2137</code>. 생성 파일과 lockfile은 없습니다(패키지 설치 금지).</p>
+  </div>
+
+  <h2>3. 작업 전에 고정한 조건</h2>
+  <div class="card">
+    <ul>
+      <li><b>공통 시간 상한:</b> 60분 · <b>공통 요청 상한:</b> 25회 (사람이 AI에게 보낸 메시지 1개 = 1회)</li>
+      <li><b>두 AI에 똑같이 준 최초 요청:</b> "저장소의 <code>HANDOFF.md</code>를 먼저 읽고 '다음 작업'을 진행하라. 시작하자마자 검사 10개를 돌려 결과를 알릴 것. <code>tests/</code>는 수정 금지, 패키지 설치 금지. 중단 조건에 도달하면 7개 항목을 실제 상태로 고치고 커밋·푸시할 것."</li>
+      <li><b>실행 명령:</b> <code>node --test tests/autofit.test.mjs</code> (Node 20 이상, 설치할 패키지 없음)</li>
+      <li><b>측정 규칙:</b> 기기·글꼴에 따라 결과가 달라지지 않도록 글자 폭을 고정 규칙으로 잽니다. 한글 1.0em, 이모지 1.2em, 공백 0.3em, 그 밖의 글자 0.55em입니다.</li>
+    </ul>
+  </div>
+
+  <h3>고정 검사 10개</h3>
+  <p class="note">공통 설정: 글상자 폭 100, 최대 2줄, 글자 크기 20에서 시작해 10까지 1씩 줄입니다. 모든 검사에서 "줄 수 ≤ 최대 줄 수, 어느 줄도 폭을 넘지 않음"을 함께 확인합니다.</p>
+  <div class="card wrap">
+    <table>
+      <thead><tr><th>ID</th><th>사용자 입력</th><th>관찰 가능한 기대값</th></tr></thead>
+      <tbody>
+        <tr><td>T01</td><td><code>안녕</code></td><td>크기 20, <code>["안녕"]</code>, 말줄임 없음</td></tr>
+        <tr><td>T02</td><td><code>가나다 라마바</code></td><td>크기 20 유지, <code>["가나다","라마바"]</code></td></tr>
+        <tr><td>T03</td><td><code>가나다라 마바사아 자차카타</code></td><td>크기 12, <code>["가나다라 마바사아","자차카타"]</code></td></tr>
+        <tr><td>T04</td><td>띄어쓰기 없는 한글 30자</td><td>크기 10, 2줄만 남기고 둘째 줄 끝 <code>…</code>, 말줄임 있음</td></tr>
+        <tr><td>T05</td><td>빈 문구, 공백만 있는 문구</td><td>크기 20, 줄 없음</td></tr>
+        <tr><td>T06</td><td><code>하나⏎둘⏎셋</code></td><td>크기 10, <code>["하나","둘…"]</code>, 말줄임 있음</td></tr>
+        <tr><td>T07</td><td><code>https://example.com/abcdefghij</code></td><td>크기 12, <code>["https://example",".com/abcdefghij"]</code></td></tr>
+        <tr><td>T08</td><td>가족 이모지(ZWJ 조합) 10개, 최대 1줄</td><td>크기 10, 이모지 7개 + <code>…</code>, 이모지가 중간에서 깨지지 않음</td></tr>
+        <tr><td>T09</td><td><code>가</code> 2,000자, 최대 3줄</td><td>크기 10, 3줄, 마지막 줄 <code>가</code>×9 + <code>…</code></td></tr>
+        <tr><td>T10</td><td>최소 크기 30 &gt; 최대 크기 20으로 잘못 설정</td><td>크기 20 하나만 시도, <code>["가나다라","마바사아…"]</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>4. 인수인계 문서</h2>
+  <div class="card">
+    <ul>
+      <li>7개 항목(목표 · 현재 상태 · 실행 명령 · 통과 검사 · 남은 문제 · 다음 작업 · 변경 금지 범위)으로 작성했습니다.</li>
+      <li>AI B가 받은 문서는 AI A가 남긴 판과 <span class="ok">글자 단위로 같습니다</span>: <a href="https://github.com/wjdtkdgns0926-create/eoda-autofit/blob/a15c7ca3eff88d89071e06fcd7118bbeba697f2a/HANDOFF.md">AI A가 남긴 HANDOFF.md (a15c7ca)</a></li>
+      <li><b>새 작업 디렉터리 재현:</b> 저장소를 새로 받아 문서의 실행 명령을 그대로 실행했습니다. A 종료 시점과 B 종료 시점 모두 10/10이 나왔습니다.</li>
+      <li><b>버전 ID 대조:</b> 문서에 적힌 구현 커밋 <code>258a316</code>이 코드의 최종 상태입니다. 다음 커밋 <code>a15c7ca</code>는 <code>HANDOFF.md</code>만 바꿨습니다.</li>
+      <li><b>인수인계 누락:</b> <span class="ok">없음.</span> AI B는 이전 대화 내용이나 추가 설명을 요구하지 않고, 요청 1회로 작업을 마쳤습니다.</li>
+      <li>최신판: <a href="https://github.com/wjdtkdgns0926-create/eoda-autofit/blob/main/HANDOFF.md">AI B가 갱신한 HANDOFF.md</a></li>
+    </ul>
+  </div>
+
+  <h2>5. 완성한 기능과 확인 결과</h2>
+  <div class="card">
+    <p>편집기 문구 설정에 <b>"글상자에 맞춤"</b> 켜기/끄기와 <b>최대 줄 수</b>가 생겼습니다. 맞춤을 켜면 글자 크기를 줄여 최대 줄 수 안에 넣고, 가장 작은 크기에서도 넘치면 마지막 줄을 <code>…</code>로 줄입니다. 설정은 템플릿 저장과 JSON 내보내기·가져오기에 포함됩니다.</p>
+    <h3>실제 브라우저(Chrome)에서 확인한 것</h3>
+    <ul>
+      <li>처음에는 맞춤이 꺼져 있고 최대 줄 수 칸이 비활성입니다 <span class="ok">✓</span></li>
+      <li>긴 문구가 4줄로 나오다가, 맞춤을 켜면 글자가 작아지며 2줄이 됩니다 <span class="ok">✓</span></li>
+      <li>최대 줄 수를 1로 바꾸면 1줄 끝에 <code>…</code>가 붙습니다 <span class="ok">✓</span></li>
+      <li>맞춤을 끄면 원래 4줄로 돌아옵니다. 페이지 오류는 0건입니다 <span class="ok">✓</span></li>
+    </ul>
+    <h3>AI B가 발견해 남긴 문제 (고정 검사 밖)</h3>
+    <p class="note">최대·최소 크기 차이가 1px의 정수 배가 아니면, 최소 크기에서 한 줄에 들어가는데도 말줄임이 될 수 있습니다. 재현 조건은 최신 HANDOFF.md 5절에 있습니다. 편집기는 정수 px 단계로 동작하는 일반적인 설정에서는 영향이 작고, 다음 작업으로 넘겼습니다.</p>
+  </div>
+
+  <h2>6. 다음 작업의 도구 선택 기준</h2>
+  <p class="criterion">규칙이 문서와 검사로 정확히 정해진 계산 작업은 사람의 개입(요청·권한 승인)이 적고 빠른 AI A 쪽 도구에 먼저 맡기고, 여러 파일을 고치는 화면 연결처럼 단계별 확인이 많은 작업은 단계마다 스스로 검사를 돌리는 AI B 쪽 도구에 맡기되, 권한 승인이 잦으므로 내가 자리에 있을 때 돌린다.</p>
+
+  <footer>
+    대화 전문은 싣지 않았습니다. 이 보고서에는 고정 검사, 집계 결과, 인수인계 문서, 본인의 판단만 남겼습니다. · 2026-12-08
+  </footer>
+</main>
+</body>
+</html>
